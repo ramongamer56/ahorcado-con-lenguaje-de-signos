@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahorcado</title>
+<meta name="theme-color" content="#F5F5F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ahorcado">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Ahorcado en lengua de signos — estética sobria tipo Apple:
+   gris claro, tarjetas blancas, azul para acciones, verde/rojo solo para aciertos y fallos. */
+:root{
+  --bg:#F5F5F7; --card:#FFFFFF; --ink:#1D1D1F; --ink2:#6E6E73; --ink3:#AEAEB2;
+  --line:#D2D2D7; --soft:#E8E8ED; --blue:#0071E3; --blue2:#0077ED;
+  --green:#34C759; --green-bg:#E8F7EC; --red:#FF3B30; --red-bg:#FFEBEA;
+  --r:22px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);
+  -webkit-font-smoothing:antialiased;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;border:0;cursor:pointer;min-height:48px;padding:0 26px;border-radius:999px;font-weight:600;font-size:17px;transition:background .15s,transform .1s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);outline-offset:2px}
+.primario{background:var(--blue);color:#fff}.primario:hover{background:var(--blue2)}
+.primario:disabled{background:var(--ink3);cursor:default}
+.secundario{background:var(--card);color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
+.secundario:hover{background:#FAFAFC}
+.pequeno{min-height:36px;padding:0 16px;font-size:15px}
+.pantalla{display:none;min-height:100%}
+.pantalla.activa{display:flex}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ INICIO ============ -->
+<style>
+#inicio{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;gap:10px}
+#inicio h1{font-size:clamp(52px,13vw,84px);line-height:1.02;letter-spacing:-.03em;margin:0}
+#inicio p{color:var(--ink2);font-size:clamp(17px,4.4vw,22px);margin:0 0 34px;max-width:28ch;text-wrap:balance}
+#inicio .horca-logo{width:76px;height:96px;margin-bottom:14px}
+#estadoCarga{color:var(--ink3);font-size:14px;margin-top:18px;min-height:20px}
+</style>
+<section id="inicio" class="pantalla activa">
+  <svg class="horca-logo" viewBox="0 0 76 96" fill="none" stroke-linecap="round" aria-hidden="true">
+    <path d="M6 90h40M18 90V6h38v12" stroke="#D2D2D7" stroke-width="5"/>
+    <circle cx="56" cy="29" r="10" stroke="#1D1D1F" stroke-width="5"/>
+    <path d="M56 39v26M56 46l-11 12M56 46l11 12" stroke="#1D1D1F" stroke-width="5"/>
+  </svg>
+  <h1>Ahorcado</h1>
+  <p>Adivina la palabra deletreándola con las manos.</p>
+  <button id="bEmpezar" class="primario">Empezar juego</button>
+  <div id="estadoCarga">Preparando el detector…</div>
+</section>
+
+<!-- ============ PALABRA SECRETA ============ -->
+<style>
+#palabra{flex-direction:column;align-items:center;justify-content:center;padding:32px 22px;text-align:center}
+#palabra h2{font-size:clamp(30px,7.5vw,44px);letter-spacing:-.02em;line-height:1.08;margin:0 0 8px;text-wrap:balance}
+#palabra .sub{color:var(--ink2);margin:0 0 30px}
+.campo{display:flex;align-items:center;gap:8px;width:min(100%,460px);background:var(--card);border-radius:18px;
+  box-shadow:inset 0 0 0 2px var(--blue);padding:8px 8px 8px 20px}
+.campo input{flex:1;border:0;outline:0;background:transparent;font:600 26px var(--font);letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink);height:52px}
+.campo input::placeholder{color:var(--ink3);font-weight:400;letter-spacing:0;text-transform:none}
+#msgPalabra{min-height:44px;margin:14px 0 18px;font-size:15px;color:var(--ink2);max-width:460px;text-wrap:balance}
+#msgPalabra.error{color:var(--red)}
+.botones{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(100%,460px)}
+.botones button{flex:1 1 160px}
+</style>
+<section id="palabra" class="pantalla">
+  <h2>Escribe la palabra secreta</h2>
+  <p class="sub">Que no mire quien va a adivinar.</p>
+  <form id="fPalabra" class="campo" autocomplete="off">
+    <input id="inPalabra" type="password" placeholder="Palabra" maxlength="12"
+           autocomplete="new-password" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    <button type="button" id="bMostrar" class="secundario pequeno">Mostrar</button>
+  </form>
+  <p id="msgPalabra"></p>
+  <div class="botones">
+    <button id="bVolver" class="secundario">Volver</button>
+    <button id="bConfirmar" class="primario">Confirmar</button>
+  </div>
+</section>
+
+<!-- ============ JUEGO ============ -->
+<style>
+#juego{flex-direction:column;padding:12px 16px 20px;gap:12px;max-width:1240px;margin:0 auto}
+.barra{display:flex;align-items:center;gap:12px}
+.barra h3{font-size:24px;letter-spacing:-.02em;margin:0;flex:1}
+#fallos{color:var(--ink2);font-size:15px;white-space:nowrap}
+#fallos.peligro{color:var(--red)}
+.rejilla{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.izq{display:flex;flex-direction:column;gap:12px}
+.camara{position:relative;border-radius:var(--r);overflow:hidden;background:#E3E3E8;aspect-ratio:4/3;max-height:42vh;width:100%}
+.camara video,.camara canvas{position:absolute;inset:0;width:100%;height:100%}
+.camara video{object-fit:cover}
+.camara.espejo video{transform:scaleX(-1)}
+#camAviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--ink2);font-size:15px}
+#bCamara{position:absolute;right:10px;bottom:10px;min-height:40px;width:40px;padding:0;border-radius:50%;
+  background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center}
+.deteccion{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:var(--r);padding:12px 18px}
+.anillo{position:relative;width:72px;height:72px;flex:none}
+.anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anillo circle{fill:none;stroke-width:7}
+#arco{stroke:var(--blue);stroke-linecap:round;stroke-dasharray:201;stroke-dashoffset:201}
+#arco.hecho{stroke:var(--green)}
+#letraVista{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:700}
+#estado{font-size:19px;font-weight:600;margin:0}
+#subestado{font-size:14px;color:var(--ink2);margin:2px 0 0}
+.tablero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 8px}
+#horca{width:auto;height:clamp(120px,22vh,250px)}
+#horca .parte{stroke:var(--ink);opacity:0;transition:opacity .35s}
+#horca .parte.on{opacity:1}
+#horca.perdido .parte{stroke:var(--red)}
+#huecos{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.hueco{width:clamp(30px,9vw,54px);height:clamp(44px,11vw,64px);border-bottom:3px solid var(--ink);
+  display:grid;place-items:end center;font-size:clamp(26px,7.5vw,42px);font-weight:700;padding-bottom:2px}
+.hueco.falta{color:var(--red)}
+.etiqueta{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.02em;margin-top:6px}
+#dichas{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:40px;align-items:center}
+.ficha{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:19px}
+.ficha.si{background:var(--green-bg);color:var(--green)}
+.ficha.no{background:var(--red-bg);color:var(--red)}
+.vacio{color:var(--ink3);font-size:15px}
+#toast{min-height:28px;font-weight:600;font-size:18px;text-align:center;transition:opacity .3s}
+@media (min-width:900px){
+  #juego{padding:28px 40px}
+  .barra h3{font-size:30px}
+  .rejilla{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+  .camara{max-height:none}
+  .tablero{padding-top:10px}
+}
+</style>
+<section id="juego" class="pantalla">
+  <div class="barra">
+    <h3>Ahorcado</h3>
+    <span id="fallos">Fallos 0/6</span>
+    <button id="bAbandonar" class="secundario pequeno">Abandonar</button>
+  </div>
+  <div class="rejilla">
+    <div class="izq">
+      <div id="camBox" class="camara espejo">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div id="camAviso">Activando la cámara…</div>
+        <button id="bCamara" aria-label="Cambiar de cámara" title="Cambiar de cámara">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14 9.5l.4 1.6-1.6.3M10 16.5l-.4-1.6 1.6-.3"/></svg>
+        </button>
+      </div>
+      <div class="deteccion">
+        <div class="anillo">
+          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" stroke="#E8E8ED"/><circle id="arco" cx="40" cy="40" r="32"/></svg>
+          <div id="letraVista"></div>
+        </div>
+        <div><p id="estado">Muestra la mano</p><p id="subestado">Colócala dentro de la imagen</p></div>
+      </div>
+    </div>
+    <div class="tablero">
+      <svg id="horca" viewBox="0 0 200 260" fill="none" stroke-linecap="round" stroke-width="5">
+        <path d="M14 250h130M45 250V10h110v34" stroke="#D2D2D7"/>
+        <circle class="parte" cx="155" cy="68" r="24"/>
+        <path class="parte" d="M155 92v80"/>
+        <path class="parte" d="M155 110l-32 36"/>
+        <path class="parte" d="M155 110l32 36"/>
+        <path class="parte" d="M155 172l-28 50"/>
+        <path class="parte" d="M155 172l28 50"/>
+      </svg>
+      <div id="huecos"></div>
+      <div class="etiqueta">LETRAS DICHAS</div>
+      <div id="dichas"></div>
+      <div id="toast"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FIN ============ -->
+<style>
+#fin{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(245,245,247,.72);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+#fin.activa{display:flex}
+.tarjeta-fin{background:var(--card);border-radius:28px;padding:36px 28px 28px;width:min(100%,520px);text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.08)}
+#finTitulo{font-size:clamp(34px,9vw,46px);letter-spacing:-.02em;margin:0 0 10px;line-height:1.05}
+#finPalabra{font-size:20px;margin:0 0 4px}
+#finDatos{color:var(--ink2);margin:0 0 28px}
+</style>
+<div id="fin" role="dialog" aria-modal="true">
+  <div class="tarjeta-fin">
+    <h2 id="finTitulo"></h2>
+    <p id="finPalabra"></p>
+    <p id="finDatos"></p>
+    <div class="botones" style="width:100%">
+      <button id="bMenu" class="secundario">Menú principal</button>
+      <button id="bOtra" class="primario">Nueva palabra</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import {FilesetResolver, HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs";
+{
+// ---------------- Ajustes ----------------
+const SEGUNDOS_CONFIRMAR = 1.0;   // tiempo que hay que mantener una letra
+const SEGURIDAD_MIN = 0.60;       // seguridad mínima del modelo
+const TOLERANCIA = 0.3;           // parpadeo permitido sin reiniciar la cuenta (s)
+const MAX_FALLOS = 6;
+const PROHIBIDAS = ["Z", "Ñ", "J"];
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
+const MANO_REMOTA = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task";
+const CONEXIONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+const $ = id => document.getElementById(id);
+const ahora = () => performance.now() / 1000;
+
+// ---------------- Carga del modelo de letras y del detector ----------------
+let M = null, detector = null, errorCarga = "";
+
+async function cargarModelo() {
+  const r = await fetch("modelo.json");
+  if (!r.ok) throw new Error("No encuentro modelo.json junto a la página.");
+  M = await r.json();
+}
+async function cargarDetector() {
+  const fileset = await FilesetResolver.forVisionTasks(WASM);
+  const opciones = ruta => ({
+    baseOptions: {modelAssetPath: ruta, delegate: "GPU"}, runningMode: "VIDEO", numHands: 1,
+    minHandDetectionConfidence: 0.7, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5});
+  for (const ruta of ["hand_landmarker.task", MANO_REMOTA]) {
+    for (const delegate of ["GPU", "CPU"]) {
+      try {
+        const o = opciones(ruta); o.baseOptions.delegate = delegate;
+        detector = await HandLandmarker.createFromOptions(fileset, o);
+        return;
+      } catch (e) { console.warn("Detector", ruta, delegate, e); }
+    }
+  }
+  throw new Error("No se pudo cargar el detector de manos.");
+}
+const listo = Promise.all([cargarModelo(), cargarDetector()])
+  .then(() => { $("estadoCarga").textContent = "Listo · letras: " + M.clases.join(" "); })
+  .catch(e => { errorCarga = e.message; $("estadoCarga").textContent = e.message; $("estadoCarga").style.color = "var(--red)"; });
+
+// ---------------- Clasificador (Random Forest exportado) ----------------
+function caracteristicas(lms) {
+  // Igual que en Python: la imagen va en espejo, se resta la muñeca y se escala por el tamaño de la mano
+  const p = lms.map(l => [1 - l.x, l.y, l.z]);
+  const w = p[0].slice();
+  let escala = 0;
+  for (const q of p) { q[0] -= w[0]; q[1] -= w[1]; q[2] -= w[2]; escala = Math.max(escala, Math.hypot(q[0], q[1], q[2])); }
+  const x = [];
+  for (const q of p) for (let k = 0; k < (M.dims === 42 ? 2 : 3); k++) x.push(escala > 0 ? q[k] / escala : q[k]);
+  return x;
+}
+function predecir(x) {
+  const tot = new Array(M.clases.length).fill(0);
+  for (const a of M.arboles) {
+    let n = 0;
+    while (a.f[n] !== -1) n = x[a.f[n]] <= a.t[n] ? a.l[n] : a.r[n];
+    const v = a.v[n];
+    for (let i = 0; i < v.length; i++) tot[i] += v[i];
+  }
+  let mejor = 0;
+  for (let i = 1; i < tot.length; i++) if (tot[i] > tot[mejor]) mejor = i;
+  return [M.clases[mejor], tot[mejor] / M.arboles.length];
+}
+window.__predecir = lms => predecir(caracteristicas(lms));   // para pruebas
+
+// ---------------- Pantallas ----------------
+function mostrar(id) {
+  for (const s of document.querySelectorAll(".pantalla")) s.classList.toggle("activa", s.id === id);
+  $("fin").classList.remove("activa");
+  if (id !== "juego") pararCamara();
+}
+
+$("bEmpezar").onclick = () => { nuevaPalabra(); };
+$("bVolver").onclick = () => mostrar("inicio");
+$("bMenu").onclick = () => mostrar("inicio");
+$("bOtra").onclick = () => nuevaPalabra();
+$("bAbandonar").onclick = () => terminar(false);
+
+function nuevaPalabra() {
+  $("inPalabra").value = ""; $("inPalabra").type = "password"; $("bMostrar").textContent = "Mostrar";
+  avisoPalabra("");
+  mostrar("palabra");
+  setTimeout(() => $("inPalabra").focus(), 50);
+}
+function avisoPalabra(t, error = false) {
+  const m = $("msgPalabra");
+  m.classList.toggle("error", error);
+  m.textContent = t || ("Sin Z, Ñ ni J" + (M ? " · Letras disponibles: " + M.clases.join(" ") : ""));
+}
+$("bMostrar").onclick = () => {
+  const i = $("inPalabra"); const ver = i.type === "password";
+  i.type = ver ? "text" : "password"; $("bMostrar").textContent = ver ? "Ocultar" : "Mostrar"; i.focus();
+};
+$("inPalabra").addEventListener("input", () => avisoPalabra(""));
+$("fPalabra").addEventListener("submit", e => { e.preventDefault(); confirmarPalabra(); });
+$("bConfirmar").onclick = confirmarPalabra;
+
+function validar(p) {
+  if (p.length < 2) return "Escribe una palabra de al menos 2 letras.";
+  if (!/^[A-ZÑÁÉÍÓÚÜ]+$/.test(p)) return "Usa solo letras, sin espacios ni números.";
+  const prohibidas = PROHIBIDAS.filter(l => p.includes(l));
+  if (prohibidas.length) return `La palabra lleva ${prohibidas.join(", ")}. El juego no funciona con Z, Ñ ni J.`;
+  if (/[ÁÉÍÓÚÜ]/.test(p)) return "Escríbela sin tildes.";
+  if (!M) return errorCarga || "Todavía se está cargando el modelo, espera un momento.";
+  const desconocidas = [...new Set(p)].filter(l => !M.clases.includes(l)).sort();
+  if (desconocidas.length) return `El modelo aún no reconoce: ${desconocidas.join(", ")}. Letras disponibles: ${M.clases.join(" ")}`;
+  return "";
+}
+function confirmarPalabra() {
+  const p = $("inPalabra").value.trim().toUpperCase();
+  const error = validar(p);
+  if (error) { avisoPalabra(error, true); return; }
+  $("inPalabra").blur();
+  empezar(p);
+}
+
+// ---------------- Juego ----------------
+const J = {};
+function empezar(palabra) {
+  Object.assign(J, {palabra, dichas: [], fallos: 0, cand: null, tCand: 0, tVista: 0,
+                    bloqueada: null, tBloq: 0, activo: true, tInicio: ahora() + 0.8});
+  $("horca").classList.remove("perdido");
+  pintarTablero(); toast("");
+  ponerEstado(null, 0, false);
+  mostrar("juego");
+  iniciarCamara();
+}
+
+function pintarTablero(revelar = false) {
+  $("fallos").textContent = `Fallos ${J.fallos}/${MAX_FALLOS}`;
+  $("fallos").classList.toggle("peligro", J.fallos >= MAX_FALLOS - 1);
+  document.querySelectorAll("#horca .parte").forEach((el, i) => el.classList.toggle("on", i < J.fallos));
+  $("huecos").innerHTML = [...J.palabra].map(c => {
+    const dicha = J.dichas.includes(c);
+    return `<div class="hueco${!dicha && revelar ? " falta" : ""}">${dicha || revelar ? c : ""}</div>`;
+  }).join("");
+  $("dichas").innerHTML = J.dichas.length
+    ? J.dichas.map(l => `<div class="ficha ${J.palabra.includes(l) ? "si" : "no"}">${l}</div>`).join("")
+    : `<span class="vacio">Todavía ninguna</span>`;
+}
+
+let tToast = 0;
+function toast(t, color = "var(--ink2)") {
+  const el = $("toast"); el.textContent = t; el.style.color = color; el.style.opacity = 1;
+  clearTimeout(tToast); if (t) tToast = setTimeout(() => el.style.opacity = 0, 2000);
+}
+
+function confirmarLetra(l) {
+  if (J.dichas.includes(l)) { toast(`Ya has dicho la ${l}`); return; }
+  J.dichas.push(l);
+  if (J.palabra.includes(l)) { toast(`Bien, la ${l} está en la palabra`, "var(--green)"); navigator.vibrate?.(40); }
+  else { J.fallos++; toast(`La ${l} no está`, "var(--red)"); navigator.vibrate?.([60, 60, 60]); }
+  pintarTablero();
+  if ([...J.palabra].every(c => J.dichas.includes(c))) setTimeout(() => terminar(true), 600);
+  else if (J.fallos >= MAX_FALLOS) setTimeout(() => terminar(false), 600);
+}
+
+function terminar(ganado) {
+  if (!J.activo) return;
+  J.activo = false;
+  pararCamara();
+  if (!ganado) $("horca").classList.add("perdido");
+  pintarTablero(true);
+  $("finTitulo").textContent = ganado ? "¡Has ganado!" : "Has perdido";
+  $("finTitulo").style.color = ganado ? "var(--green)" : "var(--red)";
+  $("finPalabra").textContent = `La palabra era ${J.palabra}`;
+  $("finDatos").textContent = `${J.fallos} fallo${J.fallos === 1 ? "" : "s"} · ${J.dichas.length} letras dichas`;
+  $("fin").classList.add("activa");
+}
+
+// Confirmación por tiempo (misma lógica que la versión de escritorio)
+function actualizarLetra(letra) {
+  const t = ahora();
+  if (J.bloqueada) {
+    if (letra === J.bloqueada) J.tBloq = t;
+    else if (t - J.tBloq > TOLERANCIA) J.bloqueada = null;
+  }
+  if (letra && letra !== J.bloqueada) {
+    if (letra === J.cand) J.tVista = t;
+    else if (!J.cand || t - J.tVista > TOLERANCIA) { J.cand = letra; J.tCand = t; J.tVista = t; }
+  } else if (J.cand && t - J.tVista > TOLERANCIA) J.cand = null;
+
+  const progreso = J.cand ? Math.min((t - J.tCand) / SEGUNDOS_CONFIRMAR, 1) : 0;
+  if (J.cand && progreso >= 1) {
+    const l = J.cand;
+    J.bloqueada = l; J.tBloq = t; J.cand = null;
+    confirmarLetra(l);
+    return [l, 1];
+  }
+  return [J.cand, progreso];
+}
+
+function ponerEstado(letra, progreso, hayMano) {
+  const arco = $("arco");
+  arco.style.strokeDashoffset = 201 * (1 - progreso);
+  arco.classList.toggle("hecho", progreso >= 1);
+  $("letraVista").textContent = letra || "";
+  let e, s;
+  if (!hayMano) { e = "Muestra la mano"; s = "Colócala dentro de la imagen"; }
+  else if (J.bloqueada && !J.cand) { e = "Letra enviada"; s = "Baja la mano o cambia de letra"; }
+  else if (J.cand) { e = `Mantén la ${J.cand}`; s = `${Math.max(SEGUNDOS_CONFIRMAR * (1 - progreso), 0).toFixed(1)} s para confirmar`; }
+  else { e = "Detectando…"; s = "Haz una letra con claridad"; }
+  $("estado").textContent = e; $("subestado").textContent = s;
+}
+
+// ---------------- Cámara ----------------
+const video = $("video"), lienzo = $("overlay"), ctx = lienzo.getContext("2d");
+let stream = null, modoCam = "user", bucleId = 0, ultimoT = -1, wakeLock = null;
+
+async function iniciarCamara() {
+  pararCamara();
+  $("camAviso").textContent = "Activando la cámara…"; $("camAviso").style.display = "grid";
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("https");
+    stream = await navigator.mediaDevices.getUserMedia({audio: false,
+      video: {facingMode: modoCam, width: {ideal: 640}, height: {ideal: 480}}});
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    $("camAviso").textContent = e.message === "https"
+      ? "Este navegador no permite la cámara aquí. Abre la app desde una dirección https."
+      : "No se puede usar la cámara. Revisa que hayas dado permiso al navegador.";
+    return;
+  }
+  $("camBox").classList.toggle("espejo", modoCam === "user");
+  if (!detector) {
+    $("camAviso").textContent = errorCarga || "Cargando el detector de manos…";
+    await listo;
+    if (!detector) return;
+  }
+  $("camAviso").style.display = "none";
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
+  bucleId = requestAnimationFrame(bucle);
+}
+function pararCamara() {
+  cancelAnimationFrame(bucleId); bucleId = 0;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  try { wakeLock?.release(); } catch (e) {}
+  wakeLock = null;
+  ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+}
+$("bCamara").onclick = () => { modoCam = modoCam === "user" ? "environment" : "user"; if (J.activo) iniciarCamara(); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pararCamara();
+  else if (J.activo && $("juego").classList.contains("activa")) iniciarCamara();
+});
+
+function bucle() {
+  bucleId = requestAnimationFrame(bucle);
+  if (!J.activo || video.readyState < 2 || video.currentTime === ultimoT) return;
+  ultimoT = video.currentTime;
+  const r = detector.detectForVideo(video, performance.now());
+  const lms = r.landmarks && r.landmarks[0];
+  let letra = null;
+  if (lms && ahora() > J.tInicio) {   // breve pausa al empezar para colocarse
+    const [l, seg] = predecir(caracteristicas(lms));
+    if (seg >= SEGURIDAD_MIN) letra = l;
+  }
+  dibujarMano(lms);
+  const [vista, progreso] = actualizarLetra(letra);
+  if (J.activo) ponerEstado(vista, progreso, !!lms);
+}
+
+function dibujarMano(lms) {
+  const W = lienzo.clientWidth, H = lienzo.clientHeight, dpr = devicePixelRatio || 1;
+  if (lienzo.width !== Math.round(W * dpr)) { lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!lms) return;
+  // Ajuste a object-fit: cover
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+  const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+  const espejo = modoCam === "user";
+  const pts = lms.map(p => [(espejo ? 1 - p.x : p.x) * vw * s + ox, p.y * vh * s + oy]);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const [a, b] of CONEXIONES) { ctx.moveTo(...pts[a]); ctx.lineTo(...pts[b]); }
+  ctx.stroke();
+  ctx.fillStyle = "#0071E3";
+  for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+}
+}
+</script>
+</body>
+</html>
