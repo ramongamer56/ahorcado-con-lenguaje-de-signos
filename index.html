@@ -37,6 +37,9 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
 .secundario{background:var(--card);color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
 .secundario:hover{background:#FAFAFC}
 .pequeno{min-height:36px;padding:0 16px;font-size:15px}
+.enlace{background:none;color:var(--blue);font-weight:500;font-size:16px;margin-top:6px}
+.enlace:hover{text-decoration:underline}
+.redondo{width:40px;min-height:40px;padding:0;font-size:18px;font-weight:700}
 .pantalla{display:none;min-height:100%}
 .pantalla.activa{display:flex}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -61,6 +64,8 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
   <h1>Ahorcado</h1>
   <p>Adivina la palabra deletreándola con las manos.</p>
   <button id="bEmpezar" class="primario">Empezar juego</button>
+  <button id="bProbar" class="secundario" style="margin-top:12px">Probar letras</button>
+  <button id="bAyudaInicio" class="enlace">¿Cómo se hace cada letra?</button>
   <div id="estadoCarga">Preparando el detector…</div>
 </section>
 
@@ -135,6 +140,24 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
 .ficha.no{background:var(--red-bg);color:var(--red)}
 .vacio{color:var(--ink3);font-size:15px}
 #toast{min-height:28px;font-weight:600;font-size:18px;text-align:center;transition:opacity .3s}
+@media (max-width:430px){.barra{gap:8px}.barra h3{font-size:20px}.barra .pequeno{padding:0 12px}#fallos{font-size:14px}}
+#panelPrueba{display:none;flex-direction:column;gap:14px;background:var(--card);border-radius:var(--r);padding:20px}
+#juego.prueba #panelPrueba{display:flex}
+#juego.prueba .tablero,#juego.prueba .deteccion,#juego.prueba #fallos{display:none}
+.grande{display:flex;align-items:baseline;gap:14px}
+#pLetra{font-size:64px;font-weight:700;line-height:1}
+#pSeg{font-size:22px;font-weight:600;color:var(--ink2)}
+.fila{display:grid;grid-template-columns:28px minmax(0,1fr) 48px;align-items:center;gap:10px;font-weight:600}
+.fila .barra-p{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.fila .barra-p i{display:block;height:100%;background:var(--blue);border-radius:5px}
+.fila span:last-child{text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums}
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--soft);padding-top:14px}
+.interruptor small{color:var(--ink2);font-size:13px}
+.interruptor input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.interruptor input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.interruptor input:checked{background:var(--green)}
+.interruptor input:checked::after{transform:translateX(20px)}
+#pInfo{font-size:13px;color:var(--ink3)}
 @media (min-width:900px){
   #juego{padding:28px 40px}
   .barra h3{font-size:30px}
@@ -147,6 +170,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
   <div class="barra">
     <h3>Ahorcado</h3>
     <span id="fallos">Fallos 0/6</span>
+    <button id="bAyuda" class="secundario redondo" aria-label="Ayuda: cómo se hace cada letra" title="Ayuda">?</button>
     <button id="bAbandonar" class="secundario pequeno">Abandonar</button>
   </div>
   <div class="rejilla">
@@ -167,6 +191,15 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
         <div><p id="estado">Muestra la mano</p><p id="subestado">Colócala dentro de la imagen</p></div>
       </div>
     </div>
+    <div id="panelPrueba">
+      <div class="grande"><span id="pLetra">–</span><span id="pSeg"></span></div>
+      <div id="pTop"></div>
+      <label class="interruptor">
+        <span><b>Imagen en espejo</b><br><small>Si casi todas las letras salen mal, prueba a cambiarlo.</small></span>
+        <input type="checkbox" id="chkEspejo">
+      </label>
+      <div id="pInfo"></div>
+    </div>
     <div class="tablero">
       <svg id="horca" viewBox="0 0 200 260" fill="none" stroke-linecap="round" stroke-width="5">
         <path d="M14 250h130M45 250V10h110v34" stroke="#D2D2D7"/>
@@ -184,6 +217,34 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
     </div>
   </div>
 </section>
+
+<!-- ============ AYUDA ============ -->
+<style>
+#ayuda{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;z-index:10;
+  background:rgba(29,29,31,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ayuda.activa{display:flex}
+.hoja{background:var(--bg);width:min(100%,760px);max-height:88vh;overflow-y:auto;border-radius:28px 28px 0 0;
+  padding:22px 18px calc(24px + env(safe-area-inset-bottom));animation:subir .28s ease-out}
+@keyframes subir{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:760px){#ayuda{align-items:center}.hoja{border-radius:28px;max-height:84vh}}
+.hoja-cab{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.hoja-cab h2{flex:1;margin:0;font-size:28px;letter-spacing:-.02em}
+.hoja>p{color:var(--ink2);margin:0 0 18px;font-size:15px}
+#gridLetras{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.carta{background:var(--card);border-radius:18px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.carta b{font-size:24px}
+.carta svg,.carta img{width:100%;aspect-ratio:1;max-width:120px;object-fit:cover;border-radius:12px}
+.carta.actual{box-shadow:inset 0 0 0 2px var(--blue)}
+.nota{font-size:13px;color:var(--ink3);margin:16px 0 0;text-align:center}
+</style>
+<div id="ayuda" role="dialog" aria-modal="true" aria-labelledby="tAyuda">
+  <div class="hoja">
+    <div class="hoja-cab"><h2 id="tAyuda">Letras</h2><button id="bCerrarAyuda" class="secundario pequeno">Cerrar</button></div>
+    <p>Así se hace cada letra que reconoce el juego, sacada de vuestras muestras de entrenamiento y dibujada como la verás en la pantalla.</p>
+    <div id="gridLetras"></div>
+    <p class="nota" id="notaAyuda"></p>
+  </div>
+</div>
 
 <!-- ============ FIN ============ -->
 <style>
@@ -254,9 +315,17 @@ const listo = Promise.all([cargarModelo(), cargarDetector()])
   .catch(e => { errorCarga = e.message; $("estadoCarga").textContent = e.message; $("estadoCarga").style.color = "var(--red)"; });
 
 // ---------------- Clasificador (Random Forest exportado) ----------------
+// Las coordenadas de MediaPipe van de 0 a 1 en el ancho y en el alto de la imagen.
+// El modelo se entrenó con imágenes de 640x480 (horizontales). El móvil en vertical da 480x640,
+// así que se pasan las coordenadas a la proporción del entrenamiento para que la mano no se deforme.
+const ENTRENO_W = 640, ENTRENO_H = 480;
+let espejoModelo = true;
+try { espejoModelo = localStorage.getItem("ahorcado.espejo") !== "no"; } catch (e) {}
 function caracteristicas(lms) {
-  // Igual que en Python: la imagen va en espejo, se resta la muñeca y se escala por el tamaño de la mano
-  const p = lms.map(l => [1 - l.x, l.y, l.z]);
+  // Igual que en Python: imagen en espejo, se resta la muñeca y se escala por el tamaño de la mano
+  const vw = video.videoWidth || ENTRENO_W, vh = video.videoHeight || ENTRENO_H;
+  const fx = vw / ENTRENO_W, fy = vh / ENTRENO_H;
+  const p = lms.map(l => [(espejoModelo ? 1 - l.x : l.x) * fx, l.y * fy, l.z * fx]);
   const w = p[0].slice();
   let escala = 0;
   for (const q of p) { q[0] -= w[0]; q[1] -= w[1]; q[2] -= w[2]; escala = Math.max(escala, Math.hypot(q[0], q[1], q[2])); }
@@ -270,11 +339,13 @@ function predecir(x) {
     let n = 0;
     while (a.f[n] !== -1) n = x[a.f[n]] <= a.t[n] ? a.l[n] : a.r[n];
     const v = a.v[n];
-    for (let i = 0; i < v.length; i++) tot[i] += v[i];
+    if (typeof v[0] === "number") { for (let i = 0; i < v.length; i++) tot[i] += v[i]; }   // formato antiguo
+    else for (const [i, pr] of v) tot[i] += pr;                                            // formato compacto
   }
+  const probs = tot.map(v => v / M.arboles.length);
   let mejor = 0;
-  for (let i = 1; i < tot.length; i++) if (tot[i] > tot[mejor]) mejor = i;
-  return [M.clases[mejor], tot[mejor] / M.arboles.length];
+  for (let i = 1; i < probs.length; i++) if (probs[i] > probs[mejor]) mejor = i;
+  return [M.clases[mejor], probs[mejor], probs];
 }
 window.__predecir = lms => predecir(caracteristicas(lms));   // para pruebas
 
@@ -289,7 +360,31 @@ $("bEmpezar").onclick = () => { nuevaPalabra(); };
 $("bVolver").onclick = () => mostrar("inicio");
 $("bMenu").onclick = () => mostrar("inicio");
 $("bOtra").onclick = () => nuevaPalabra();
-$("bAbandonar").onclick = () => terminar(false);
+$("bAbandonar").onclick = () => {
+  if (J.modo === "prueba") { J.activo = false; mostrar("inicio"); } else terminar(false);
+};
+$("bProbar").onclick = () => {
+  Object.assign(J, {modo: "prueba", activo: true, pausa: false, palabra: "", dichas: [], fallos: 0, tInicio: 0,
+                    cand: null, bloqueada: null});
+  $("juego").classList.add("prueba"); $("bAbandonar").textContent = "Volver";
+  $("chkEspejo").checked = espejoModelo;
+  mostrar("juego");
+  iniciarCamara();
+};
+$("chkEspejo").onchange = e => {
+  espejoModelo = e.target.checked;
+  try { localStorage.setItem("ahorcado.espejo", espejoModelo ? "si" : "no"); } catch (err) {}
+};
+function pintarPrueba(res) {
+  $("pInfo").textContent = `Cámara ${video.videoWidth}×${video.videoHeight} · letras del modelo: ${M.clases.join(" ")}`;
+  if (!res) { $("pLetra").textContent = "–"; $("pSeg").textContent = "Muestra la mano"; $("pTop").innerHTML = ""; return; }
+  const [l, seg, probs] = res;
+  $("pLetra").textContent = l; $("pSeg").textContent = `${Math.round(seg * 100)} %`;
+  $("pSeg").style.color = seg >= 0.8 ? "var(--green)" : seg >= SEGURIDAD_MIN ? "var(--ink2)" : "var(--red)";
+  const orden = probs.map((p, i) => [M.clases[i], p]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  $("pTop").innerHTML = orden.map(([c, p]) =>
+    `<div class="fila"><span>${c}</span><div class="barra-p"><i style="width:${(p * 100).toFixed(1)}%"></i></div><span>${Math.round(p * 100)}%</span></div>`).join("");
+}
 
 function nuevaPalabra() {
   $("inPalabra").value = ""; $("inPalabra").type = "password"; $("bMostrar").textContent = "Mostrar";
@@ -332,8 +427,9 @@ function confirmarPalabra() {
 // ---------------- Juego ----------------
 const J = {};
 function empezar(palabra) {
-  Object.assign(J, {palabra, dichas: [], fallos: 0, cand: null, tCand: 0, tVista: 0,
-                    bloqueada: null, tBloq: 0, activo: true, tInicio: ahora() + 0.8});
+  $("juego").classList.remove("prueba"); $("bAbandonar").textContent = "Abandonar";
+  Object.assign(J, {modo: "juego", palabra, dichas: [], fallos: 0, cand: null, tCand: 0, tVista: 0,
+                    bloqueada: null, tBloq: 0, activo: true, pausa: false, tInicio: ahora() + 0.8});
   $("horca").classList.remove("perdido");
   pintarTablero(); toast("");
   ponerEstado(null, 0, false);
@@ -371,7 +467,7 @@ function confirmarLetra(l) {
 }
 
 function terminar(ganado) {
-  if (!J.activo) return;
+  if (!J.activo || J.modo === "prueba") return;
   J.activo = false;
   pararCamara();
   if (!ganado) $("horca").classList.add("perdido");
@@ -418,6 +514,51 @@ function ponerEstado(letra, progreso, hayMano) {
   $("estado").textContent = e; $("subestado").textContent = s;
 }
 
+// ---------------- Ayuda: cómo se hace cada letra ----------------
+const PALMA = [0, 1, 5, 9, 13, 17];
+const DEDOS = [[0, 1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+function svgMano(f, dims) {
+  const d = dims === 42 ? 2 : 3, P = [];
+  for (let i = 0; i < 21; i++) P.push([f[i * d], f[i * d + 1]]);
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const esc = 80 / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const ox = 50 - (x0 + x1) / 2 * esc, oy = 50 - (y0 + y1) / 2 * esc;
+  const q = P.map(([x, y]) => [(x * esc + ox).toFixed(1), (y * esc + oy).toFixed(1)]);
+  const palma = PALMA.map(i => q[i].join(",")).join(" ");
+  const dedos = DEDOS.map(c => `<polyline points="${c.map(i => q[i].join(",")).join(" ")}"/>`).join("");
+  const puntas = [4, 8, 12, 16, 20].map(i => `<circle cx="${q[i][0]}" cy="${q[i][1]}" r="4"/>`).join("");
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#F5F5F7"/>
+    <polygon points="${palma}" fill="#E3E3E8" stroke="#E3E3E8" stroke-width="6" stroke-linejoin="round"/>
+    <g fill="none" stroke="#1D1D1F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${dedos}</g>
+    <g fill="#0071E3">${puntas}</g></svg>`;
+}
+function abrirAyuda() {
+  if (!M) { toast("Todavía se está cargando el modelo"); return; }
+  const actual = J.activo && J.modo === "juego" ? J.cand : null;
+  $("gridLetras").innerHTML = M.clases.map(l => {
+    const forma = M.formas && M.formas[l];
+    const dibujo = forma ? svgMano(forma, M.dims) : `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#F5F5F7"/></svg>`;
+    // Si existe una foto en ayuda/LETRA.jpg se usa en lugar del dibujo
+    return `<div class="carta${l === actual ? " actual" : ""}"><b>${l}</b>
+      <img src="ayuda/${l}.jpg" alt="Letra ${l}" hidden onload="this.hidden=false;this.nextElementSibling.remove()" onerror="this.remove()">${dibujo}</div>`;
+  }).join("");
+  $("notaAyuda").textContent = M.formas ? "Z, Ñ y J no se usan porque llevan movimiento."
+    : "Para ver los dibujos, vuelve a entrenar con el entrenar.py nuevo y exporta otra vez el modelo.";
+  J.pausa = true;
+  $("ayuda").classList.add("activa");
+  $("bCerrarAyuda").focus();
+}
+function cerrarAyuda() {
+  $("ayuda").classList.remove("activa");
+  J.pausa = false; J.cand = null;
+}
+$("bAyuda").onclick = abrirAyuda;
+$("bAyudaInicio").onclick = abrirAyuda;
+$("bCerrarAyuda").onclick = cerrarAyuda;
+$("ayuda").addEventListener("click", e => { if (e.target.id === "ayuda") cerrarAyuda(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("ayuda").classList.contains("activa")) cerrarAyuda(); });
+
 // ---------------- Cámara ----------------
 const video = $("video"), lienzo = $("overlay"), ctx = lienzo.getContext("2d");
 let stream = null, modoCam = "user", bucleId = 0, ultimoT = -1, wakeLock = null;
@@ -462,10 +603,11 @@ document.addEventListener("visibilitychange", () => {
 
 function bucle() {
   bucleId = requestAnimationFrame(bucle);
-  if (!J.activo || video.readyState < 2 || video.currentTime === ultimoT) return;
+  if (!J.activo || J.pausa || video.readyState < 2 || video.currentTime === ultimoT) return;
   ultimoT = video.currentTime;
   const r = detector.detectForVideo(video, performance.now());
   const lms = r.landmarks && r.landmarks[0];
+  if (J.modo === "prueba") { dibujarMano(lms); pintarPrueba(lms ? predecir(caracteristicas(lms)) : null); return; }
   let letra = null;
   if (lms && ahora() > J.tInicio) {   // breve pausa al empezar para colocarse
     const [l, seg] = predecir(caracteristicas(lms));
