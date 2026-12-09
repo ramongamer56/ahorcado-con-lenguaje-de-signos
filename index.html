@@ -223,24 +223,48 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.35);o
 #ayuda{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;z-index:10;
   background:rgba(29,29,31,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ayuda.activa{display:flex}
-.hoja{background:var(--bg);width:min(100%,760px);max-height:88vh;overflow-y:auto;border-radius:28px 28px 0 0;
-  padding:22px 18px calc(24px + env(safe-area-inset-bottom));animation:subir .28s ease-out}
+.hoja{background:var(--bg);width:min(100%,760px);max-height:92vh;overflow-y:auto;border-radius:28px 28px 0 0;
+  padding:20px 18px calc(24px + env(safe-area-inset-bottom));animation:subir .28s ease-out}
 @keyframes subir{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-@media (min-width:760px){#ayuda{align-items:center}.hoja{border-radius:28px;max-height:84vh}}
+@media (min-width:760px){#ayuda{align-items:center}.hoja{border-radius:28px;max-height:88vh}}
 .hoja-cab{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .hoja-cab h2{flex:1;margin:0;font-size:28px;letter-spacing:-.02em}
-.hoja>p{color:var(--ink2);margin:0 0 18px;font-size:15px}
-#gridLetras{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-.carta{background:var(--card);border-radius:18px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.carta b{font-size:24px}
-.carta svg,.carta img{width:100%;aspect-ratio:1;max-width:120px;object-fit:cover;border-radius:12px}
+.hoja>p{color:var(--ink2);margin:0 0 14px;font-size:15px}
+#visor3d{position:relative;background:linear-gradient(180deg,#FFFFFF 0%,#EFEFF3 100%);border-radius:24px;
+  aspect-ratio:1/1;max-height:min(56vh,440px);width:100%;margin:0 auto 14px;overflow:hidden}
+#visor3d[hidden]{display:none}
+#lienzo3d{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#lienzo3d:active{cursor:grabbing}
+.v-letra{position:absolute;left:20px;top:14px;font-size:52px;font-weight:700;line-height:1;letter-spacing:-.02em;pointer-events:none}
+.v-num{position:absolute;right:18px;top:20px;font-size:14px;color:var(--ink3);font-variant-numeric:tabular-nums;pointer-events:none}
+.v-ctrl{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:12px}
+.v-ctrl button{width:48px;min-height:48px;padding:0;display:grid;place-items:center}
+.v-pista{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:13px;color:var(--ink3);pointer-events:none;transition:opacity .4s}
+#vCarga{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:15px}
+#gridLetras{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.carta{background:var(--card);border-radius:16px;padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  min-height:0;font-weight:inherit;color:var(--ink);box-shadow:none}
+.carta b{font-size:18px}
+.carta svg,.carta img{width:100%;aspect-ratio:1;max-width:84px;object-fit:cover;border-radius:10px}
 .carta.actual{box-shadow:inset 0 0 0 2px var(--blue)}
-.nota{font-size:13px;color:var(--ink3);margin:16px 0 0;text-align:center}
+.nota{font-size:13px;color:var(--ink3);margin:14px 0 0;text-align:center}
 </style>
 <div id="ayuda" role="dialog" aria-modal="true" aria-labelledby="tAyuda">
   <div class="hoja">
     <div class="hoja-cab"><h2 id="tAyuda">Letras</h2><button id="bCerrarAyuda" class="secundario pequeno">Cerrar</button></div>
-    <p>Así se hace cada letra que reconoce el juego, sacada de vuestras muestras de entrenamiento y dibujada como la verás en la pantalla.</p>
+    <p>Así se hace cada letra que reconoce el juego, sacada de vuestras muestras de entrenamiento y vista como en la pantalla.</p>
+    <div id="visor3d" hidden>
+      <canvas id="lienzo3d" aria-label="Mano en 3D haciendo la letra"></canvas>
+      <div class="v-letra" id="vLetra"></div>
+      <div class="v-num" id="vNum"></div>
+      <div id="vCarga">Preparando la mano 3D…</div>
+      <div class="v-pista" id="vPista">Arrastra para girar la mano</div>
+      <div class="v-ctrl">
+        <button id="vAnt" class="secundario" aria-label="Letra anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button id="vPlay" class="primario" aria-label="Pausar"><svg id="icoPlay" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+        <button id="vSig" class="secundario" aria-label="Letra siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
     <div id="gridLetras"></div>
     <p class="nota" id="notaAyuda"></p>
   </div>
@@ -514,12 +538,17 @@ function ponerEstado(letra, progreso, hayMano) {
   $("estado").textContent = e; $("subestado").textContent = s;
 }
 
-// ---------------- Ayuda: cómo se hace cada letra ----------------
+// ---------------- Ayuda: cómo se hace cada letra (2D y mano 3D) ----------------
 const PALMA = [0, 1, 5, 9, 13, 17];
 const DEDOS = [[0, 1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
-function svgMano(f, dims) {
+const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js";
+function puntosForma(f, dims) {
   const d = dims === 42 ? 2 : 3, P = [];
-  for (let i = 0; i < 21; i++) P.push([f[i * d], f[i * d + 1]]);
+  for (let i = 0; i < 21; i++) P.push([f[i * d], f[i * d + 1], d === 3 ? f[i * d + 2] : 0]);
+  return P;
+}
+function svgMano(f, dims) {
+  const P = puntosForma(f, dims);
   const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const esc = 80 / Math.max(x1 - x0, y1 - y0, 1e-6);
@@ -533,31 +562,191 @@ function svgMano(f, dims) {
     <g fill="none" stroke="#1D1D1F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${dedos}</g>
     <g fill="#0071E3">${puntas}</g></svg>`;
 }
+
+// Mano 3D de "arcilla": esferas en las articulaciones, cilindros en los huesos y la palma rellena.
+// Las posiciones salen de los 21 puntos guardados para cada letra y se animan suavemente entre letras.
+function crearVisor(T, canvas) {
+  const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const render = new T.WebGLRenderer({canvas, antialias: true, alpha: true});
+  render.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap;
+  render.outputColorSpace = T.SRGBColorSpace;
+  render.toneMapping = T.ACESFilmicToneMapping; render.toneMappingExposure = 1.05;
+  const escena = new T.Scene();
+  const camara = new T.PerspectiveCamera(30, 1, 0.1, 50);
+  camara.position.set(0, 0.25, 4.3); camara.lookAt(0, -0.05, 0);
+  escena.add(new T.HemisphereLight(0xffffff, 0xc9c9d2, 1.4));
+  const sol = new T.DirectionalLight(0xffffff, 2.6);
+  sol.position.set(1.4, 3.2, 2.8); sol.castShadow = true;
+  sol.shadow.mapSize.set(1024, 1024);
+  Object.assign(sol.shadow.camera, {left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.5, far: 12});
+  sol.shadow.radius = 8; sol.shadow.bias = -0.0005;
+  escena.add(sol);
+  const relleno = new T.DirectionalLight(0xffffff, 0.7); relleno.position.set(-2.5, 0.8, 2); escena.add(relleno);
+  const suelo = new T.Mesh(new T.PlaneGeometry(10, 10), new T.ShadowMaterial({opacity: 0.12}));
+  suelo.rotation.x = -Math.PI / 2; suelo.position.y = -0.85; suelo.receiveShadow = true; escena.add(suelo);
+
+  const grupo = new T.Group(); escena.add(grupo);
+  const piel = new T.MeshStandardMaterial({color: 0xF0E9E2, roughness: 0.58, metalness: 0});
+  const pielPalma = piel.clone(); pielPalma.side = T.DoubleSide;
+  const esfera = new T.SphereGeometry(1, 32, 24), cilindro = new T.CylinderGeometry(1, 1, 1, 28, 1, true);
+  const R = [0.13, 0.115, 0.095, 0.083, 0.074, 0.088, 0.077, 0.069, 0.062, 0.09, 0.079, 0.07, 0.063,
+             0.086, 0.075, 0.067, 0.06, 0.08, 0.067, 0.06, 0.054];
+  const juntas = R.map(r => { const m = new T.Mesh(esfera, piel); m.scale.setScalar(r); m.castShadow = true; grupo.add(m); return m; });
+  const HUESOS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[9,10],[10,11],[11,12],[13,14],[14,15],[15,16],
+                  [0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17],[0,9],[0,13],[1,5]];
+  const huesos = HUESOS.map(([a, b]) => {
+    const m = new T.Mesh(cilindro, piel); m.castShadow = true; grupo.add(m);
+    return {m, a, b, r: Math.min(R[a], R[b]) * 0.97};
+  });
+  const capas = [-1, 1].map(() => {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(PALMA.length * 3), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]);
+    const m = new T.Mesh(g, pielPalma); m.castShadow = true; grupo.add(m); return m;
+  });
+
+  const actual = Array.from({length: 21}, () => new T.Vector3());
+  const objetivo = Array.from({length: 21}, () => new T.Vector3());
+  const ARRIBA = new T.Vector3(0, 1, 0), tmp = new T.Vector3(), n = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3();
+  let primera = true, rotY = 0.35, rotX = 0.08;
+  const SUBIR = new T.Vector3(0, 0.16, 0);
+
+  function ponerForma(f) {
+    const P = puntosForma(f, M.dims).map(([x, y, z]) => new T.Vector3(x, -y, -z));
+    const caja = new T.Box3().setFromPoints(P), centro = caja.getCenter(new T.Vector3()), tam = caja.getSize(new T.Vector3());
+    const s = 1.6 / Math.max(tam.x, tam.y, tam.z * 1.2, 1e-6);
+    P.forEach((p, i) => objetivo[i].copy(p).sub(centro).multiplyScalar(s).add(SUBIR));
+    if (primera || reducir) { actual.forEach((p, i) => p.copy(objetivo[i])); primera = false; }
+  }
+  function aplicar() {
+    actual.forEach((p, i) => juntas[i].position.copy(p));
+    for (const h of huesos) {
+      const a = actual[h.a], b = actual[h.b];
+      tmp.subVectors(b, a); const largo = tmp.length();
+      h.m.position.addVectors(a, b).multiplyScalar(0.5);
+      h.m.scale.set(h.r, Math.max(largo, 1e-4), h.r);
+      if (largo > 1e-6) h.m.quaternion.setFromUnitVectors(ARRIBA, tmp.divideScalar(largo));
+    }
+    e1.subVectors(actual[5], actual[0]); e2.subVectors(actual[17], actual[0]);
+    n.crossVectors(e1, e2).normalize().multiplyScalar(0.078);
+    capas.forEach((c, k) => {
+      const pos = c.geometry.attributes.position;
+      PALMA.forEach((idx, j) => { tmp.copy(actual[idx]).addScaledVector(n, k ? 1 : -1); pos.setXYZ(j, tmp.x, tmp.y, tmp.z); });
+      pos.needsUpdate = true; c.geometry.computeVertexNormals(); c.geometry.computeBoundingSphere();
+    });
+  }
+  let w = 0, h = 0;
+  function dibujar(dt) {
+    const k = reducir ? 1 : 1 - Math.exp(-dt * 7);
+    actual.forEach((p, i) => p.lerp(objetivo[i], k));
+    aplicar();
+    grupo.rotation.set(rotX, rotY, 0);
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (cw && ch && (cw !== w || ch !== h)) { w = cw; h = ch; render.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
+    render.render(escena, camara);
+  }
+  // Girar arrastrando
+  let arrastre = null;
+  canvas.addEventListener("pointerdown", e => { arrastre = [e.clientX, e.clientY, rotY, rotX]; canvas.setPointerCapture(e.pointerId); visor.alTocar(); });
+  canvas.addEventListener("pointermove", e => {
+    if (!arrastre) return;
+    rotY = arrastre[2] + (e.clientX - arrastre[0]) * 0.012;
+    rotX = Math.max(-0.9, Math.min(0.9, arrastre[3] + (e.clientY - arrastre[1]) * 0.008));
+  });
+  const soltar = () => { arrastre = null; };
+  canvas.addEventListener("pointerup", soltar); canvas.addEventListener("pointercancel", soltar);
+  return {ponerForma, dibujar, reiniciarVista() { rotY = 0.35; rotX = 0.08; }};
+}
+
+const visor = {
+  motor: null, letras: [], i: 0, play: true, raf: 0, tCambio: 0, tPrev: 0,
+  async abrir(inicial) {
+    this.letras = M.formas ? M.clases.filter(l => M.formas[l]) : [];
+    if (!this.letras.length) { $("visor3d").hidden = true; return; }
+    $("visor3d").hidden = false;
+    if (!this.motor) {
+      try {
+        const T = await import(THREE_URL);
+        this.motor = crearVisor(T, $("lienzo3d"));
+      } catch (e) {
+        console.warn("Sin mano 3D:", e);
+        $("visor3d").hidden = true; return;
+      }
+    }
+    $("vCarga").style.display = "none";
+    $("vPista").style.opacity = 1;
+    this.motor.reiniciarVista();
+    this.ir(Math.max(0, this.letras.indexOf(inicial)));
+    this.ponerPlay(true);
+    this.tPrev = performance.now();
+    cancelAnimationFrame(this.raf);
+    const paso = t => {
+      this.raf = requestAnimationFrame(paso);
+      const dt = Math.min((t - this.tPrev) / 1000, 0.05); this.tPrev = t;
+      if (this.play && t - this.tCambio > 1900) this.ir(this.i + 1);
+      this.motor.dibujar(dt);
+    };
+    this.raf = requestAnimationFrame(paso);
+  },
+  ir(i) {
+    const n = this.letras.length; this.i = (i + n) % n;
+    const l = this.letras[this.i];
+    this.motor.ponerForma(M.formas[l]);
+    this.tCambio = performance.now();
+    $("vLetra").textContent = l; $("vNum").textContent = `${this.i + 1} / ${n}`;
+    document.querySelectorAll("#gridLetras .carta").forEach(c => c.classList.toggle("actual", c.dataset.l === l));
+  },
+  ponerPlay(on) {
+    this.play = on;
+    $("vPlay").setAttribute("aria-label", on ? "Pausar" : "Reproducir");
+    $("icoPlay").innerHTML = on ? '<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>'
+                                : '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>';
+  },
+  alTocar() { this.ponerPlay(false); $("vPista").style.opacity = 0; },
+  cerrar() { cancelAnimationFrame(this.raf); this.raf = 0; }
+};
+$("vPlay").onclick = () => { visor.ponerPlay(!visor.play); visor.tCambio = performance.now(); };
+$("vAnt").onclick = () => { visor.ponerPlay(false); visor.ir(visor.i - 1); };
+$("vSig").onclick = () => { visor.ponerPlay(false); visor.ir(visor.i + 1); };
+
 function abrirAyuda() {
   if (!M) { toast("Todavía se está cargando el modelo"); return; }
-  const actual = J.activo && J.modo === "juego" ? J.cand : null;
+  const actualJuego = J.activo && J.modo === "juego" ? J.cand : null;
   $("gridLetras").innerHTML = M.clases.map(l => {
     const forma = M.formas && M.formas[l];
     const dibujo = forma ? svgMano(forma, M.dims) : `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#F5F5F7"/></svg>`;
     // Si existe una foto en ayuda/LETRA.jpg se usa en lugar del dibujo
-    return `<div class="carta${l === actual ? " actual" : ""}"><b>${l}</b>
-      <img src="ayuda/${l}.jpg" alt="Letra ${l}" hidden onload="this.hidden=false;this.nextElementSibling.remove()" onerror="this.remove()">${dibujo}</div>`;
+    return `<button class="carta" data-l="${l}" aria-label="Ver la letra ${l}"><b>${l}</b>
+      <img src="ayuda/${l}.jpg" alt="" hidden onload="this.hidden=false;this.nextElementSibling.remove()" onerror="this.remove()">${dibujo}</button>`;
   }).join("");
-  $("notaAyuda").textContent = M.formas ? "Z, Ñ y J no se usan porque llevan movimiento."
-    : "Para ver los dibujos, vuelve a entrenar con el entrenar.py nuevo y exporta otra vez el modelo.";
+  $("notaAyuda").textContent = M.formas ? "Toca una letra para verla. Z, Ñ y J no se usan porque llevan movimiento."
+    : "Para ver las manos, vuelve a entrenar con el entrenar.py nuevo y exporta otra vez el modelo.";
   J.pausa = true;
   $("ayuda").classList.add("activa");
   $("bCerrarAyuda").focus();
+  visor.abrir(actualJuego);
 }
+$("gridLetras").addEventListener("click", e => {
+  const c = e.target.closest(".carta"); if (!c || !visor.motor || $("visor3d").hidden) return;
+  visor.ponerPlay(false); visor.ir(visor.letras.indexOf(c.dataset.l));
+  $("visor3d").scrollIntoView({behavior: "smooth", block: "nearest"});
+});
 function cerrarAyuda() {
   $("ayuda").classList.remove("activa");
+  visor.cerrar();
   J.pausa = false; J.cand = null;
 }
 $("bAyuda").onclick = abrirAyuda;
 $("bAyudaInicio").onclick = abrirAyuda;
 $("bCerrarAyuda").onclick = cerrarAyuda;
 $("ayuda").addEventListener("click", e => { if (e.target.id === "ayuda") cerrarAyuda(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("ayuda").classList.contains("activa")) cerrarAyuda(); });
+document.addEventListener("keydown", e => {
+  if (!$("ayuda").classList.contains("activa")) return;
+  if (e.key === "Escape") cerrarAyuda();
+  else if (e.key === "ArrowRight" && visor.motor) $("vSig").click();
+  else if (e.key === "ArrowLeft" && visor.motor) $("vAnt").click();
+});
 
 // ---------------- Cámara ----------------
 const video = $("video"), lienzo = $("overlay"), ctx = lienzo.getContext("2d");
