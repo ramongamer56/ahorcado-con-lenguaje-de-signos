@@ -547,7 +547,10 @@ const PALMA = [0, 1, 5, 9, 13, 17];
 const DEDOS = [[0, 1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 function puntosForma(f, dims) {
   const d = dims === 42 ? 2 : 3, P = [];
-  for (let i = 0; i < 21; i++) P.push([f[i * d], f[i * d + 1], d === 3 ? f[i * d + 2] : 0]);
+  // Las formas están en coordenadas de imagen 640x480: se ensancha x (y z, que va en la misma
+  // unidad que x) para dibujar la mano con sus proporciones reales.
+  const k = ENTRENO_W / ENTRENO_H;
+  for (let i = 0; i < 21; i++) P.push([f[i * d] * k, f[i * d + 1], d === 3 ? f[i * d + 2] * k : 0]);
   return P;
 }
 function svgMano(f, dims) {
